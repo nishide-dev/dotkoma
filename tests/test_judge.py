@@ -442,3 +442,14 @@ def test_an_instruction_can_ask_for_the_changes_in_words(run):
     assert calls and all("S has " in instr and "Frame 1:" in instr for _, instr in calls)
     plain = [q["instruction"] for q in build_requests(run, FAKE)]
     assert not any("S has " in i for i in plain)
+
+
+def test_quantization_is_part_of_the_spec_only_when_on(tmp_path):
+    from dotkoma.judge import judge_spec
+
+    assert "quantization" not in judge_spec(FAKE)
+    assert judge_spec(replace(FAKE, quantization="int8"))["quantization"] == "int8"
+    with pytest.raises(ConfigError):
+        load_judge_config(_write(tmp_path, '[judge]\nbackend = "fake"\nquantization = "int4"\n'))
+    for f in sorted((ROOT / "configs" / "judge-03").glob("*.toml")):
+        load_judge_config(f)

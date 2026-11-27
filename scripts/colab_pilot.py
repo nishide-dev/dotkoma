@@ -41,6 +41,7 @@ GPU_DEPS = [
     "accelerate",
     "ftfy",
     "peft",  # LoRA loading (step-distill LoRAs)
+    "bitsandbytes",  # judge.quantization = "int8"
     "av",
     "huggingface_hub",
     "pillow",
@@ -52,6 +53,7 @@ RECORD = [
     "transformers",
     "accelerate",
     "peft",
+    "bitsandbytes",
     "torchao",
     "av",
     "huggingface_hub",

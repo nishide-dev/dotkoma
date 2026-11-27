@@ -142,6 +142,8 @@ def judge_spec(j) -> dict[str, Any]:
         spec["diff_row"] = True if j.diff_row == "faded" else j.diff_row
     if SHEET_VERSION != 1:
         spec["sheet_version"] = SHEET_VERSION
+    if j.quantization != "none":  # only when on, like diff_row
+        spec["quantization"] = j.quantization
     return spec
 
 

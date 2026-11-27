@@ -1,8 +1,9 @@
-# Judge 03 (std-text-27b): instruction and criteria follow docs/acceptance.md; the diff row is also given in words ({changes})
+# Judge 03 (std-text-27b, int8): instruction and criteria follow docs/acceptance.md; the diff row is also given in words ({changes})
 [judge]
 backend = "qwen"
 model_id = "Qwen/Qwen3.5-27B"
 model_revision = "81a287ca484a5e71148f5beb7f367bb5286d70f9"
+quantization = "int8"  # 27B in bf16 does not fit a 40 GB A100
 max_new_tokens = 200
 scale = 12
 max_frames = 8
