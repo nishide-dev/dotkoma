@@ -358,7 +358,7 @@ def load_judge_config(path: str | Path) -> JudgeConfig:
         raise ConfigError("judge.criteria values must be non-empty strings")
     if j.instruction:
         try:
-            j.instruction.format(subject="", action="", criteria="", n=0)
+            j.instruction.format(subject="", action="", criteria="", n=0, changes="")
         except (KeyError, IndexError, ValueError) as e:
             raise ConfigError(f"judge.instruction: bad placeholder {e}") from e
     return j
