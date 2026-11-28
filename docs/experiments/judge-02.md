@@ -71,4 +71,4 @@ Judge 01 との比較（機械 ∧ diff-sil）: 適合率 98% → 77%、再現�
 
 ## 再現
 
-`uv run python scripts/judge_agreement.py configs/judge.toml work/heldout-01 --reviewer claude`（他の版は `configs/judge-ab/*.toml`）。この記録のラベルは Claude のもの（`reviewer: claude`）。同じ `review.jsonl` に後から人のラベル（`human-labels-01.md`）を加えたので、`--reviewer claude` を付ける。
+`uv run python scripts/judge_agreement.py configs/judge-ab/diff-sil.toml work/heldout-01 --reviewer claude`（当時の `configs/judge.toml`。Judge 03 で既定を変えた。他の版は `configs/judge-ab/*.toml`）。この記録のラベルは Claude のもの（`reviewer: claude`）。同じ `review.jsonl` に後から人のラベル（`human-labels-01.md`）を加えたので、`--reviewer claude` を付ける。

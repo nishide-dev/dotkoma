@@ -36,7 +36,10 @@
 
 - 見せる画像は 1 枚: 元絵（S）と各コマ（1〜N、長いループは `max_frames` に間引く）を同じ倍率（`scale`、既定 12）で横に並べたもの。その下に差分の段（`diff_row`、既定 `silhouette`）: 各コマの下に、元絵の形を灰色で描き、元絵と違う画素をマゼンタで示す（`faded` は薄くした元絵の上に示す旧版、`none` は差分の段なし）。背景は白・黒・青のうち、どのコマの色からも最も遠いもの（白い湯気が白背景で消えないように）。人が目視するときも同じ画像（`judge.sheet`）を使う。判定の版の比較は `docs/experiments/judge-01.md`
 - 問うことは 2 つ。`motion_matches`: 指示した動作（`[judge.criteria]` か既定の `DEFAULT_CRITERIA` の説明）がはっきり起きているか。別の変化（湯気の代わりにきらめき、泡の代わりに液が満ちる、全体の色が変わる）やほぼ静止は false。`drawing_kept`: 動く部分以外が元絵のままか。両方 true なら `accept`
+- `configs/judge.toml` は指示文と `[judge.criteria]` を `docs/acceptance.md` に合わせて書いた版（Judge 03 の std-text、`docs/experiments/judge-03.md`）。`drawing_kept` で、動く部分自身の色相と模様（旗の紋章など）も問う。設定に指示文を書かないときの既定（`judge.DEFAULT_INSTRUCTIONS`・`DEFAULT_CRITERIA`）は Judge 01 の diff-sil のままで、記録済みの判定と同じ `request_id` になるように変えていない（`configs/judge-ab/diff-sil.toml` と同じ）
 - 既定の指示文は `diff_row` ごとに違う（`judge.DEFAULT_INSTRUCTIONS`。画像にない段を説明しないように）
+- 指示文の置き換え: `{subject}`・`{action}`・`{criteria}`・`{n}`（コマ数）・`{changes}`。`{changes}` は差分の段を文にしたもの（`judge.describe_changes`: 元絵の描画画素数と、コマごとに元絵と違う画素の数・割合・行と列の範囲・元絵の形の外にある数）
+- `judge.quantization = "int8"` で判定モデルを bitsandbytes の 8 bit で読む（Qwen3.5-27B を A100 40 GB に載せるため）。既定 `none`。`none` 以外のときだけ判定設定に入り、`request_id` が変わる
 - `request_id` はコマと元絵の画素・使ったコマ番号・`postprocess_id`・実際の指示文・判定設定（シートの描き方が変わったら `SHEET_VERSION` を上げる）のハッシュ。後処理や判定設定を変えると新しい判定になる。推論の直前にコマと元絵を読み直し、依頼を作ったときと違えば（判定中に finalize し直したなど）失敗として記録する
 - 開始前に止まる設定エラー: `finalize.jsonl` がない、判定の説明（`[judge.criteria]` / `DEFAULT_CRITERIA`）がない動作がある。読めない・形式の壊れたサンプル（`sample.json` や PNG の欠け、必要な項目の欠け）は失敗として記録し、他のサンプルは判定を続ける。失敗は `--retry-failed` で再試行する
 - `--sync-dir` では、開始時に同期先の `judge.jsonl` にしかない記録を手元に取り込んでから書く（新しい VM で `judge.jsonl` をアップロードし忘れても、同期先の記録を短いログで上書きしない）。合わせ方（`judge.merge_logs`）: 同期先にしかない記録は、同期先で直前にある共通の記録のすぐ後ろに入れる（共通の記録より前なら先頭）。時刻は使わない（秒単位で同じ時刻になりうるため）。2 つのログの間の順序が決まらない部分は、答えが同じなら問題にならない。決められない食い違い（共通の記録の順序が違う、同じ依頼の最後の `ok` の答えが手元と同期先で違い、両方のログに共通の記録でどちらが新しいか決まらない）は、判定も同期もせずにエラー（`LogConflict`）にする。どちらかのログを退けて再実行する

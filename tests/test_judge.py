@@ -240,7 +240,7 @@ def test_diff_row_marks_changed_pixels():
 
 
 def test_recorded_judge_specs_keep_their_hashes():
-    """Judge 01's judge.jsonl records were written with these specs; a change here
+    """Judge 01/03's judge.jsonl records were written with these specs; a change here
     orphans them (bump SHEET_VERSION or add a setting instead of editing silently)."""
     from dotkoma.judge import judge_spec
     from dotkoma.records import stable_hash
@@ -256,8 +256,18 @@ def test_recorded_judge_specs_keep_their_hashes():
     for name, h in expected.items():
         cfg = load_judge_config(ROOT / "configs" / "judge-ab" / f"{name}.toml")
         assert stable_hash(judge_spec(cfg), 16) == h, name
+    judge03 = {
+        "std": "b82823e358909f38",
+        "std-text": "c54b3e1a0fafc535",
+        "std-27b": "fbdf0346aca93a67",
+        "std-text-27b": "5673c207a2f947bd",
+    }
+    for name, h in judge03.items():
+        cfg = load_judge_config(ROOT / "configs" / "judge-03" / f"{name}.toml")
+        assert stable_hash(judge_spec(cfg), 16) == h, name
+    # configs/judge.toml is std-text since Judge 03 (docs/experiments/judge-03.md)
     default = load_judge_config(ROOT / "configs" / "judge.toml")
-    assert stable_hash(judge_spec(default), 16) == expected["diff-sil"]
+    assert stable_hash(judge_spec(default), 16) == judge03["std-text"]
 
 
 def test_default_instruction_follows_the_diff_row():
