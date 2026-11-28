@@ -1,0 +1,21 @@
+# Judge 03 (std): instruction and criteria follow docs/acceptance.md
+[judge]
+backend = "qwen"
+model_id = "Qwen/Qwen3.5-9B"
+model_revision = "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+max_new_tokens = 200
+scale = 12
+max_frames = 8
+verdicts = ["candidate", "flagged"]
+diff_row = "silhouette"
+instruction = "The image shows a looping pixel-art animation of \"{subject}\". The first panel, labelled S, is the original 16x16 sprite. Panels 1 to {n} are the frames of the loop in order; after frame {n} the loop starts again at frame 1. Every panel is enlarged by the same amount. In the bottom row, under each frame, the shape of S is drawn in flat grey and every pixel where that frame differs from S is marked in magenta (grey is not a colour of the frame).\n\nThe requested motion is \"{action}\": {criteria}.\n\nOnly the part that does the motion (the moving part) may change; everything else must keep the drawing of S. Judge only what is visible, and be strict:\n- motion_matches: does the requested motion clearly happen across the frames? Answer false when the frames barely change; when a different change happens instead (for example sparkles instead of steam, liquid filling up or a highlight sliding instead of bubbles, the whole object brightening or changing colour, the whole object moving or turning); or, for a blink, when the eyes do not end up looking as they do in S.\n- drawing_kept: apart from the moving part, do the frames keep the shape and colours of S, with no part disappearing and nothing new added? The moving part itself may change shape, brightness or density, even a lot, but it must keep its own colours (a yellow flame must not turn red) and any pattern drawn on it (the emblem, skull or outline of a flag). One or two changed pixels where the moving part meets the rest are fine.\n\nAnswer with one JSON object and nothing else:\n{{\"motion_matches\": true or false, \"drawing_kept\": true or false, \"reason\": \"one short sentence about what changes across the frames\"}}"
+
+[judge.criteria]
+flicker = "the flame changes shape or brightness and keeps its colours; the candle, lamp, holder or torch stays the same"
+steam = "pale wisps of steam rise above the drink or food and fade; the container and its contents stay the same"
+smoke = "smoke rises from the chimney or the fire and fades; it may cover the area just above the chimney or fire, but the building, vehicle or fire keeps its shape and colours"
+bubble = "round bubbles appear on or rise through the liquid and pop; the container, its stopper and the liquid level stay the same"
+sparkle = "a few small glints or sparkles appear at points on the object and fade; the object does not brighten or change colour as a whole and keeps all its parts"
+flutter = "the cloth of the flag ripples or waves; the pole stays, and the pattern on the cloth keeps its shape with nothing new added"
+blink = "the eyes close and open again (or, if they are closed in S, open briefly and close again), so the eyes in the last frames look as in S; the rest of the face and body stay the same"
+wag = "the tail swings to new positions; the body and the head stay where they are and keep their drawing"

@@ -142,6 +142,8 @@ def judge_spec(j) -> dict[str, Any]:
         spec["diff_row"] = True if j.diff_row == "faded" else j.diff_row
     if SHEET_VERSION != 1:
         spec["sheet_version"] = SHEET_VERSION
+    if j.quantization != "none":  # only when on, like diff_row
+        spec["quantization"] = j.quantization
     return spec
 
 
@@ -162,6 +164,31 @@ def changed_pixels(frame: np.ndarray, source: np.ndarray, tol: float = 30.0) -> 
     fa, sa = frame[..., 3] > 0, source[..., 3] > 0
     dist = np.linalg.norm(frame[..., :3].astype(np.float32) - source[..., :3], axis=-1)
     return (fa != sa) | (fa & sa & (dist > tol))
+
+
+def describe_changes(source: np.ndarray, frames: list[np.ndarray]) -> str:
+    """The diff row in words, for instructions with a ``{changes}`` placeholder.
+
+    Per frame: how many pixels differ from S (``changed_pixels``), where they are
+    (rows and columns counted from 1 at the top left of the 16x16 sprite) and how
+    many lie outside the shape of S.
+    """
+    inside = source[..., 3] > 0
+    lines = [f"S has {int(inside.sum())} drawn pixels."]
+    for i, f in enumerate(frames, 1):
+        ch = changed_pixels(f, source)
+        k = int(ch.sum())
+        if not k:
+            lines.append(f"Frame {i}: no pixel differs from S.")
+            continue
+        ys, xs = np.nonzero(ch)
+        out = int((ch & ~inside).sum())
+        lines.append(
+            f"Frame {i}: {k} pixels differ from S ({100 * k / max(int(inside.sum()), 1):.0f}% "
+            f"of S), in rows {ys.min() + 1}-{ys.max() + 1} and columns {xs.min() + 1}-"
+            f"{xs.max() + 1}; {out} of them outside the shape of S."
+        )
+    return "\n".join(lines)
 
 
 def _panel(rgba: np.ndarray, bg: np.ndarray, size: int) -> Image.Image:
@@ -282,6 +309,7 @@ def _request(run_dir: Path, r: dict, spec: dict, criteria: str, max_frames: int)
         action=r["requested_action"],
         criteria=criteria,
         n=len(picked),
+        changes=describe_changes(source, [frames[i] for i in picked]),
     )
     pixels = _digest([source, *frames])
     rid = stable_hash(

@@ -240,7 +240,7 @@ def test_diff_row_marks_changed_pixels():
 
 
 def test_recorded_judge_specs_keep_their_hashes():
-    """Judge 01's judge.jsonl records were written with these specs; a change here
+    """Judge 01/03's judge.jsonl records were written with these specs; a change here
     orphans them (bump SHEET_VERSION or add a setting instead of editing silently)."""
     from dotkoma.judge import judge_spec
     from dotkoma.records import stable_hash
@@ -256,8 +256,18 @@ def test_recorded_judge_specs_keep_their_hashes():
     for name, h in expected.items():
         cfg = load_judge_config(ROOT / "configs" / "judge-ab" / f"{name}.toml")
         assert stable_hash(judge_spec(cfg), 16) == h, name
+    judge03 = {
+        "std": "b82823e358909f38",
+        "std-text": "c54b3e1a0fafc535",
+        "std-27b": "fbdf0346aca93a67",
+        "std-text-27b": "5673c207a2f947bd",
+    }
+    for name, h in judge03.items():
+        cfg = load_judge_config(ROOT / "configs" / "judge-03" / f"{name}.toml")
+        assert stable_hash(judge_spec(cfg), 16) == h, name
+    # configs/judge.toml is std-text since Judge 03 (docs/experiments/judge-03.md)
     default = load_judge_config(ROOT / "configs" / "judge.toml")
-    assert stable_hash(judge_spec(default), 16) == expected["diff-sil"]
+    assert stable_hash(judge_spec(default), 16) == judge03["std-text"]
 
 
 def test_default_instruction_follows_the_diff_row():
@@ -416,3 +426,40 @@ def test_a_conflict_stops_before_judging_or_syncing(run, tmp_path):
         judge(run, FAKE, judge_factory=lambda s: FakeJudge(), sync_dir=sync)
     assert (sync / "judge.jsonl").read_bytes() == before
     assert len(read_jsonl(run / "judge.jsonl")) == 1
+
+
+def test_describe_changes_puts_the_diff_row_in_words():
+    from dotkoma.judge import describe_changes
+
+    src = np.zeros((16, 16, 4), np.uint8)
+    src[4:12, 4:12] = (200, 30, 30, 255)
+    moved = src.copy()
+    moved[2, 2] = (200, 30, 30, 255)  # new pixel, outside S
+    moved[11, 11, 3] = 0  # vanished pixel
+    text = describe_changes(src, [src.copy(), moved])
+    assert text.splitlines() == [
+        "S has 64 drawn pixels.",
+        "Frame 1: no pixel differs from S.",
+        "Frame 2: 2 pixels differ from S (3% of S), in rows 3-12 and columns 3-12; "
+        "1 of them outside the shape of S.",
+    ]
+
+
+def test_an_instruction_can_ask_for_the_changes_in_words(run):
+    calls, factory = _counting()
+    cfg = replace(FAKE, instruction="{subject} {action}: {criteria} ({n})\n{changes}")
+    judge(run, cfg, judge_factory=factory)
+    assert calls and all("S has " in instr and "Frame 1:" in instr for _, instr in calls)
+    plain = [q["instruction"] for q in build_requests(run, FAKE)]
+    assert not any("S has " in i for i in plain)
+
+
+def test_quantization_is_part_of_the_spec_only_when_on(tmp_path):
+    from dotkoma.judge import judge_spec
+
+    assert "quantization" not in judge_spec(FAKE)
+    assert judge_spec(replace(FAKE, quantization="int8"))["quantization"] == "int8"
+    with pytest.raises(ConfigError):
+        load_judge_config(_write(tmp_path, '[judge]\nbackend = "fake"\nquantization = "int4"\n'))
+    for f in sorted((ROOT / "configs" / "judge-03").glob("*.toml")):
+        load_judge_config(f)

@@ -73,4 +73,4 @@
 
 ## 再現
 
-`uv run python scripts/judge_agreement.py configs/judge.toml work/pilot-03 work/pilot-04 work/tile-1 work/tile-2-members work/tile-8-members --reviewer claude`（他の版は `configs/judge-ab/*.toml`）。この記録のラベルは Claude のもの（`reviewer: claude`）。同じ `review.jsonl` に後から人のラベル（`human-labels-01.md`）を加えたので、`--reviewer claude` を付ける。
+`uv run python scripts/judge_agreement.py configs/judge-ab/diff-sil.toml work/pilot-03 work/pilot-04 work/tile-1 work/tile-2-members work/tile-8-members --reviewer claude`（当時の `configs/judge.toml`。Judge 03 で既定を変えた。他の版は `configs/judge-ab/*.toml`）。この記録のラベルは Claude のもの（`reviewer: claude`）。同じ `review.jsonl` に後から人のラベル（`human-labels-01.md`）を加えたので、`--reviewer claude` を付ける。

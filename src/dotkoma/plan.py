@@ -168,14 +168,23 @@ class QwenPlanner:
         self.torch = torch
         sha = HfApi().model_info(spec["id"], revision=spec["revision"]).sha
         self.processor = AutoProcessor.from_pretrained(spec["id"], revision=sha)
+        quant = spec.get("quantization", "none")
+        extra = {}
+        if quant == "int8":  # bitsandbytes LLM.int8: about half the memory of bf16
+            from transformers import BitsAndBytesConfig
+
+            extra["quantization_config"] = BitsAndBytesConfig(load_in_8bit=True)
+        elif quant != "none":
+            raise ValueError(f"unknown quantization {quant!r}")
         self.model = AutoModelForMultimodalLM.from_pretrained(
-            spec["id"], revision=sha, dtype=torch.bfloat16, device_map="cuda"
+            spec["id"], revision=sha, dtype=torch.bfloat16, device_map="cuda", **extra
         ).eval()
         self.max_new_tokens = spec["max_new_tokens"]
         self.info = {
             "backend": "qwen",
             "model_id": spec["id"],
             "resolved_revision": sha,
+            "quantization": quant,
             "torch": torch.__version__,
             "device": torch.cuda.get_device_name(0),
         }

@@ -105,6 +105,7 @@ class JudgeConfig:
     verdicts: tuple[str, ...] = ("candidate", "flagged")  # machine verdicts to judge
     instruction: str = ""  # "" = judge.DEFAULT_INSTRUCTION
     criteria: dict[str, str] = field(default_factory=dict)  # per action, overrides defaults
+    quantization: str = "none"  # "none" | "int8" (bitsandbytes; a 27B model on a 40 GB GPU)
 
 
 @dataclass(frozen=True)
@@ -356,9 +357,11 @@ def load_judge_config(path: str | Path) -> JudgeConfig:
         raise ConfigError(f"judge.diff_row must be none / faded / silhouette, got {j.diff_row!r}")
     if not all(isinstance(v, str) and v for v in j.criteria.values()):
         raise ConfigError("judge.criteria values must be non-empty strings")
+    if j.quantization not in ("none", "int8"):
+        raise ConfigError(f"judge.quantization must be none / int8, got {j.quantization!r}")
     if j.instruction:
         try:
-            j.instruction.format(subject="", action="", criteria="", n=0)
+            j.instruction.format(subject="", action="", criteria="", n=0, changes="")
         except (KeyError, IndexError, ValueError) as e:
             raise ConfigError(f"judge.instruction: bad placeholder {e}") from e
     return j
